@@ -28,10 +28,10 @@ LOG_NAME = ".grouper_log.json"
 
 CATEGORIES = {
     "Images": [".jpg", ".jpeg", ".png", ".gif"],
-    "Documents": [".pdf",".docx",".PDF"],
+    "Documents": [".pdf",".docx"],
     "Archives": [".rar",".zip"],
     "Code": [".py",".js",".ts",".cpp",".html"],
-    "videos": [".mkv",".mp4"]
+    "Videos": [".mkv",".mp4"]
 }
 
 
@@ -40,32 +40,23 @@ def get_category(extension):
     for category,ext in CATEGORIES.items():
         if extension in ext:    
             return category
+    return "Other"
 
 
 # ─────────────────────────────────────────────────────────────
 # STEP 2: Scan the folder and make a plan  (concepts: pathlib, tuples, lists)
 # ─────────────────────────────────────────────────────────────
-#
-# pathlib crash course (similar to Node's `path` module, but methods live on the object):
-#     p = Path("test_folder/resume.pdf")
-#     p.name      -> "resume.pdf"
-#     p.stem      -> "resume"
-#     p.suffix    -> ".pdf"
-#     p.is_file() -> True / False
-#     p.is_dir()  -> True / False
-#     folder / "Images"   -> joins paths (yes, the / operator!)
-#     folder.iterdir()    -> everything inside the folder (files AND subfolders)
-
 
 def plan_moves(folder):
-    pass
-
-# ✅ CHECK Step 2: run make_test_files.py first, then at the bottom:
-#     for src, dst in plan_moves(Path("test_folder")):
-#         print(src.name, "->", dst.name)
-#   Expected: 12 lines, no "old_stuff", no "Images" folder itself in the list.
-#   Question to answer before running: what will README's destination be, and why?
-
+    result = []
+    for item in folder.iterdir():
+        if item.name == LOG_NAME:
+            continue
+        if item.is_file():
+            ext = item.suffix
+            dest = get_category(ext)
+            result.append((item, folder / dest))
+    return result
 
 # ─────────────────────────────────────────────────────────────
 # STEP 3: Dry run + summary  (concepts: dict counting, f-string formatting)
@@ -73,24 +64,17 @@ def plan_moves(folder):
 
 
 def print_plan(plan):
-    """
-    Print each planned move and a summary. MOVES NOTHING.
+    if not plan:
+        print("Nothing to move: folder is already organized.")
+        return
 
-    Expected output format:
-        [DRY RUN] resume.pdf       → Documents/
-        [DRY RUN] photo.jpg        → Images/
-        ...
-        Summary: 12 files would move (Documents: 3, Images: 2, ...)
+    counts = {}
+    for item, dest in plan:
+        print(f"[DRY RUN] {item.name:<16} -> {dest.name}/")
+        counts[dest.name] = counts.get(dest.name, 0) + 1
 
-    HINTS:
-      - Count per category with a dict: counts[name] = counts.get(name, 0) + 1
-        (.get(key, default) returns the default when the key is missing,
-         instead of crashing like counts[name] would)
-      - Align columns with f-string padding: f"{src.name:<16}" pads to 16 characters.
-      - Build the summary part with ", ".join(...) over a list of "Name: n" strings.
-    """
-    # TODO
-    pass
+    parts = [f"{name}: {n}" for name, n in counts.items()]
+    print(f"Summary: {len(plan)} files would move ({', '.join(parts)})")
 
 
 # ─────────────────────────────────────────────────────────────
